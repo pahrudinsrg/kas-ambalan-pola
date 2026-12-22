@@ -71,6 +71,25 @@ h3{font-size:1.05rem;letter-spacing:-.01em}
 @media screen and (min-width:641px){.pola-card{padding:1.35rem}.table-wrap .t th,.table-wrap .t td{padding:.65rem .7rem}}
 @media screen and (max-width:640px){.table-wrap.bkw{max-height:none;overflow:visible;border:0}.t.rt td[colspan="7"]{display:block;text-align:center}.t.rt td[colspan="7"]::before{content:none}}
 @media print{.table-wrap{max-height:none!important;overflow:visible!important;border:0}.table-wrap thead th{position:static;box-shadow:none}.dok{border:0!important}}
+.hg{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"logo id cta" "badge badge badge";align-items:center;gap:.75rem 1rem}
+.hg .frame{grid-area:logo}.hid{grid-area:id}.hg .cta{grid-area:cta}.hb{grid-area:badge;display:flex;flex-wrap:wrap;gap:.4rem;min-width:0}
+.navbar{position:relative;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#FCA5A5 transparent}.tab{flex:none}
+.flt{display:flex;flex-wrap:wrap;gap:.5rem}.kas{display:grid;grid-template-columns:repeat(3,auto);gap:.35rem}.kas button{white-space:nowrap}
+.leg i{display:inline-block;width:.65rem;height:.65rem;border-radius:3px;margin-right:.3rem}
+.col{flex:1;min-width:0;border-radius:8px;transition:background .15s,opacity .15s}.col:hover{background:rgba(254,226,226,.55)}
+.col.sel{background:#FEE2E2;box-shadow:inset 0 0 0 1px #FCA5A5}.col.dim{opacity:.45}
+.bars{height:150px;display:flex;align-items:flex-end;justify-content:center;gap:1px;padding:0 1px}
+.bars i{flex:1;max-width:18px;border-radius:5px 5px 0 0;transition:height .3s}
+.cl{font-size:10px;line-height:1.2;padding:.25rem 0;color:var(--mu)}.col.sel .cl{color:#991B1B;font-weight:700}
+.gl{position:absolute;left:0;right:0;border-top:1px dashed #D1D5DB}
+.yl{position:absolute;right:.35rem;transform:translateY(50%);font-size:10px;line-height:1;color:var(--mu);white-space:nowrap}
+@media screen and (max-width:640px){
+.hg{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"logo id" "badge badge" "cta cta";gap:.55rem .75rem}
+.hg .frame{width:3.6rem;height:3.6rem;border-radius:.8rem}.hg h1{font-size:1.25rem}
+.hg .cta{width:100%;padding:.5rem}
+.hb{flex-wrap:nowrap}.hb .pill{min-width:0;padding:.25rem .65rem;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tab{padding:.5rem .75rem;font-size:.8rem}
+.flt select{width:100%!important}.kas{width:100%;grid-template-columns:.8fr 1fr 1.15fr}.kas button{padding:.45rem .2rem;font-size:.75rem}}
 </style>
 </head>
 <body>
@@ -180,6 +199,7 @@ const [tab,setTab]=useState('dash'),[ed,setEd]=useState(null),[fk,setFk]=useStat
 const setTx=f=>setD(s=>({...s,tx:f(s.tx)})),set=(k,v)=>setD(s=>({...s,org:{...s.org,[k]:v}}));
 // Tidak ada penulisan saat halaman dimuat; hanya setelah data diubah
 useEffect(()=>{if(d!==d0)setGagal(!gudang.simpan(d))},[d]);
+useEffect(()=>{const b=document.querySelector('.tab.on');if(b)b.parentNode.scrollTo({left:b.offsetLeft-(b.parentNode.clientWidth-b.offsetWidth)/2,behavior:'smooth'})},[tab]);
 const say=(m,e)=>{setTo({m,e});clearTimeout(window._t);window._t=setTimeout(()=>setTo(null),3200)};
 const sorted=[...tx].sort((a,b)=>a.tgl<b.tgl?-1:a.tgl>b.tgl?1:0);
 const T={in:0,out:0,k:{'Kas Rutin':0,'Kas Kegiatan':0}};tx.forEach(t=>{T[t.jenis]+=t.nom;T.k[t.kas]+=t.jenis==='in'?t.nom:-t.nom});
@@ -198,17 +218,23 @@ if(ms.length){let z=Math.max(...ms);if(rf.m&&ix(rf.m)<z-11)z=ix(rf.m);
 for(let i=Math.min(z,Math.max(Math.min(...ms),z-11));i<=z;i++){const m=Math.floor(i/12)+'-'+p2(i%12+1),l=rk.filter(t=>t.tgl.startsWith(m));cols.push([m,jm(l,'in'),jm(l,'out')])}}
 const mx=Math.max(1,...cols.map(c=>Math.max(c[1],c[2])));
 const kpi=(l,v,c,sub)=>h`<div class="card pola-card kpi-gradient"><div class="lbl">${l}</div><div class=${'nominal text-2xl lg:text-3xl font-bold tracking-tight mt-1 '+c}>${rp(v)}</div><div class="nominal text-xs mu mt-2">${sub}</div></div>`;
-const bar=(v,c)=>h`<div class="w-1/2 rounded-t" style=${{maxWidth:22,height:v*100/mx+'%',background:c}}></div>`;
+const pk=10**Math.floor(Math.log10(mx)),atas=[1,2,2.5,4,5,10].map(x=>x*pk).find(x=>x>=mx);
+const ringkas=v=>{const[d,u]=v>=1e9?[1e9,' M']:v>=1e6?[1e6,' jt']:v>=1e3?[1e3,' rb']:[1,''];return(v/d).toLocaleString('id-ID',{maximumFractionDigits:2})+u};
+const bar=(v,c)=>h`<i style=${{height:v*100/atas+'%',minHeight:v?3:0,background:c}}></i>`;
 const vs=akhir(rk.filter(upto));
 const dash=h`<div class="grid gap-4">
-<div class="flex flex-wrap gap-2 items-center"><select class="inp" style=${{width:'auto',background:'#fff'}} aria-label="Periode" value=${rf.m} onChange=${e=>setRf({...rf,m:e.target.value})}><option value="">Semua periode</option>${months.map(m=>h`<option key=${m} value=${m}>${bln(m)}</option>`)}</select>${[['','Semua'],...KAS.map(k=>[k,k])].map(([k,l])=>h`<button key=${l} class=${rf.k===k?'btn':'b2'} aria-pressed=${rf.k===k} onClick=${()=>setRf({...rf,k})}>${l}</button>`)}</div>
+<div class="flt"><select class="inp" style=${{width:'auto',background:'#fff'}} aria-label="Periode" value=${rf.m} onChange=${e=>setRf({...rf,m:e.target.value})}><option value="">Semua periode</option>${months.map(m=>h`<option key=${m} value=${m}>${bln(m)}</option>`)}</select><div class="kas" role="group" aria-label="Akun kas">${[['','Semua'],...KAS.map(k=>[k,k])].map(([k,l])=>h`<button key=${l} class=${rf.k===k?'btn':'b2'} aria-pressed=${rf.k===k} onClick=${()=>setRf({...rf,k})}>${l}</button>`)}</div></div>
 <div class="grid sm:grid-cols-3 gap-4">
 ${kpi(rf.m?'Saldo Akhir '+bln(rf.m):'Saldo Saat Ini',vs,vs<0?'go':'',h`${per.length} transaksi · ${pct} ${per.length?h`<span class=${'pill '+(vi>=vo?'ok':'warn')}>${vi>=vo?'Arus kas positif':'Arus kas minus'}</span>`:null}`)}
 ${kpi('Total Pemasukan',vi,'gi',cn('in')+' transaksi masuk')}
 ${kpi('Total Pengeluaran',vo,'ge',cn('out')+' transaksi keluar · '+pct)}</div>
 <div class="grid sm:grid-cols-2 gap-4">${KAS.map(k=>h`<div key=${k} class="card pola-card kpi-gradient flex justify-between items-center" style=${rf.k===k?{background:'#FEE2E2'}:null}><span class="text-sm">Saldo ${k}</span><b class="nominal text-lg">${rp(akhir(sorted.filter(t=>t.kas===k&&upto(t))))}</b></div>`)}</div>
-<div class="card pola-card"><div class="flex flex-wrap justify-between gap-2"><h3 class="font-semibold">Pemasukan vs Pengeluaran per Bulan</h3><div class="flex gap-2"><span class="pill ok">■ Pemasukan</span><span class="pill warn">■ Pengeluaran</span></div></div>
-${cols.length?h`<div class="nominal text-xs mu mt-1">Batang tertinggi ${rp(mx)}. Ketuk bulan untuk memfilter.</div><div class="flex items-end gap-1 mt-2">${cols.map(([m,a,b])=>h`<button key=${m} class="flex-1 min-w-0" style=${{opacity:rf.m&&rf.m!==m?0.4:1}} title=${bln(m)+': masuk '+rp(a)+', keluar '+rp(b)} aria-label=${bln(m)+': masuk '+rp(a)+', keluar '+rp(b)} onClick=${()=>setRf({...rf,m:rf.m===m?'':m})}><div class="flex items-end justify-center gap-0.5 h-36 border-b">${bar(a,'var(--in)')}${bar(b,'var(--exp)')}</div><div class="mu truncate" style=${{fontSize:10}}>${bln(m,'short')}</div></button>`)}</div>`:h`<p class="text-sm mu mt-2">Belum ada data.</p>`}</div>
+<div class="card pola-card min-w-0"><h3 class="font-semibold">Pemasukan vs Pengeluaran per Bulan</h3>
+<div class="leg flex flex-wrap gap-4 text-xs font-medium mt-2"><span><i style=${{background:'var(--in)'}}></i>Pemasukan</span><span><i style=${{background:'#DC2626'}}></i>Pengeluaran</span></div>
+${cols.length?h`<div class="nominal text-xs rounded-lg px-3 py-2 mt-2 flex flex-wrap gap-x-3 gap-y-1" style=${{background:'#F9FAFB'}} aria-live="polite">${rf.m?h`<b>${bln(rf.m)}</b><span class="gi">Masuk ${rp(vi)}</span><span style=${{color:'#B91C1C'}}>Keluar ${rp(vo)}</span><span>Selisih ${rp(vi-vo)}</span>`:h`<span class="mu">Ketuk bulan untuk melihat nilai dan memfilter.</span>`}</div>
+<div class="flex mt-2"><div class="relative shrink-0 mt-2" style=${{width:'3.2rem',height:150}}>${[0,.25,.5,.75,1].map(f=>h`<span key=${f} class="yl nominal" style=${{bottom:f*100+'%'}}>${ringkas(atas*f)}</span>`)}</div>
+<div class="flex-1 min-w-0 overflow-x-auto pt-2" ref=${el=>{if(el&&!el.siap){el.scrollLeft=el.scrollWidth;el.siap=1}}}><div class="relative" style=${{minWidth:cols.length*28}}><div class="absolute inset-x-0 top-0 pointer-events-none" style=${{height:150}}>${[0,.25,.5,.75,1].map(f=>h`<div key=${f} class="gl" style=${{bottom:f*100+'%'}}></div>`)}</div>
+<div class="relative flex gap-0.5">${cols.map(([m,a,b])=>h`<button key=${m} class=${'col'+(rf.m===m?' sel':rf.m?' dim':'')} aria-pressed=${rf.m===m} title=${bln(m)+': masuk '+rp(a)+', keluar '+rp(b)} aria-label=${bln(m)+': masuk '+rp(a)+', keluar '+rp(b)} onClick=${()=>setRf({...rf,m:rf.m===m?'':m})}><div class="bars">${bar(a,'var(--in)')}${bar(b,'#DC2626')}</div><div class="cl">${bln(m,'short').split(' ')[0]}<br/>${m.slice(2,4)}</div></button>`)}</div></div></div></div>`:h`<p class="text-sm mu mt-2">Belum ada data.</p>`}</div>
 <div class="grid md:grid-cols-2 gap-4">${Bars('Sumber Pemasukan',by('in',per),vi,'var(--in)')}${Bars('Rincian Pengeluaran',by('out',per),vo,'var(--exp)')}</div>
 <div class="card pola-card"><div class="flex justify-between items-center gap-2 mb-2"><h3 class="font-semibold">5 Transaksi Terakhir</h3><button class="pill tag" onClick=${()=>{setFl({...F0,m:rf.m,k:rf.k});setTab('bku')}}>Buka Buku Kas →</button></div>
 ${per.length?[...per].reverse().slice(0,5).map(t=>h`<div key=${t.id} class="flex items-center gap-2 py-2 border-t"><span class=${'pill '+(t.jenis==='in'?'ok':'warn')}>${t.jenis==='in'?'Masuk':'Keluar'}</span><div class="flex-1 min-w-0"><div class="text-sm truncate">${t.ket}</div><div class="text-xs mu">${fd(t.tgl)} · ${t.kas}</div></div><b class=${'nominal text-sm whitespace-nowrap '+(t.jenis==='in'?'gi':'ge')}>${t.jenis==='in'?'+':'−'}${rp(t.nom)}</b></div>`):kosong('Belum ada transaksi di tampilan ini','Ganti periode atau akun kas di bagian atas.',h`<button class="b2" onClick=${()=>setRf({m:'',k:''})}>Tampilkan semua</button>`)}</div></div>`;
@@ -271,12 +297,12 @@ const modal=ask?h`<div class="np fixed inset-0 z-40 flex items-center justify-ce
 ${ask.noJson?null:h`<button class="b2 w-full mb-2" onClick=${()=>exp('backup-kas-pramuka-'+today()+'.json',JSON.stringify({versi:1,org,tx:sorted},null,2))}>Ekspor JSON sekarang</button>`}
 <div class="grid grid-cols-2 gap-2"><button class="b2" autoFocus onClick=${()=>setAsk(null)}>Batal</button><button class="btn gb" onClick=${()=>{ask.ya();setAsk(null)}}>${ask.label}</button></div></div></div>`:null;
 const view=st==='rusak'?pulih:tab==='dash'?dash:tab==='in'?h`<${Form} key=${(ed?ed.id:'n')+fk} ed=${ed} onSave=${save} onCancel=${()=>{setEd(null);setTab('bku')}} say=${say}/>`:tab==='bku'?bku:tab==='lpj'?lpj:data;
-return h`<div class="max-w-5xl mx-auto p-3 sm:p-5"><header class="np hdr rounded-2xl p-4 sm:p-5 mb-4 text-white">
+return h`<div class="max-w-5xl mx-auto p-3 sm:p-5"><header class="np hdr rounded-2xl p-3 sm:p-5 mb-4 text-white">
 <svg aria-hidden="true" class="absolute pointer-events-none" style=${{right:-35,top:-45,opacity:0.1}} width="240" height="240" viewBox="0 0 200 200" fill="none" stroke="#fff"><circle cx="100" cy="100" r="92" strokeWidth="5"/><circle cx="100" cy="100" r="72" strokeWidth="2" strokeDasharray="3 8"/><circle cx="100" cy="100" r="46" strokeWidth="2"/><path d="M100 16L113 87L184 100L113 113L100 184L87 113L16 100L87 87Z" fill="#fff" stroke="none"/></svg>
-<div class="relative"><div class="flex flex-wrap items-center gap-3 sm:gap-4"><div class="frame"><${Logo} c="w-full h-full object-contain"/></div>
-<div class="flex-1" style=${{minWidth:'11rem'}}><h1 class="font-extrabold text-2xl leading-tight tracking-tight">${IDENT.nama}</h1><div class="text-sm mt-0.5">${IDENT.gudep} | ${IDENT.pkl}</div></div>
-${st==='rusak'?null:h`<button class="cta ml-auto shrink-0 whitespace-nowrap" onClick=${()=>{setEd(null);setTab('in')}}>+ Catat Transaksi</button>`}</div>
-<div class="flex flex-wrap gap-2 mt-4"><button class="pill glass" title="Ubah periode di tab Laporan" onClick=${()=>setTab('lpj')}>Periode: ${org.per}</button><button class=${'pill glass'+(telat?' telat':'')} title="Buka tab Data" onClick=${()=>setTab('data')}>${telat?'⚠️ ':'✓ '}${kapan?'Backup terakhir: '+kapan+' ('+bk.f+')':'Belum pernah backup'}</button></div></div></header>
+<div class="relative hg"><div class="frame"><${Logo} c="w-full h-full object-contain"/></div>
+<div class="hid min-w-0"><h1 class="font-extrabold text-2xl leading-tight tracking-tight">${IDENT.nama}</h1><div class="text-xs sm:text-sm mt-0.5"><span class="block sm:inline">${IDENT.gudep}</span><span class="hidden sm:inline"> | </span><span class="block sm:inline">${IDENT.pkl}</span></div></div>
+${st==='rusak'?null:h`<button class="cta whitespace-nowrap" onClick=${()=>{setEd(null);setTab('in')}}>+ Catat Transaksi</button>`}
+<div class="hb"><button class="pill glass" title="Ubah periode di tab Laporan" onClick=${()=>setTab('lpj')}><span class="sm:hidden">📅 ${org.per.replace(/tahun ajaran/i,'TA')}</span><span class="hidden sm:inline">Periode: ${org.per}</span></button><button class=${'pill glass'+(telat?' telat':'')} title="Buka tab Data" onClick=${()=>setTab('data')}>${telat?'⚠️ ':'✓ '}<span class="sm:hidden">${kapan?'Backup '+new Date(bk.t).toLocaleDateString('id-ID',{day:'2-digit',month:'2-digit'}):'Belum backup'}</span><span class="hidden sm:inline">${kapan?'Backup terakhir: '+kapan+' ('+bk.f+')':'Belum pernah backup'}</span></button></div></div></header>
 <nav style=${st==='rusak'?{display:'none'}:null} class="np navbar mb-4" aria-label="Menu">${TABS.map(([k,l])=>h`<${React.Fragment} key=${k}>${k==='data'?h`<span class="flex-1"></span><span class="sep"></span>`:null}<button class=${'tab'+(tab===k?' on':'')} aria-current=${tab===k?'page':undefined} onClick=${()=>{setTab(k);if(k!=='in')setEd(null)}}>${l}</button><//>`)}</nav>
 ${st==='gagal'||gagal?h`<div role="alert" class="np card mb-3 text-sm go" style=${{borderColor:'var(--out)'}}>⚠️ <b>Data tidak tersimpan.</b> ${st==='gagal'?'Penyimpanan browser tidak bisa dibaca; data lama tidak disentuh.':'Perubahan terakhir gagal disimpan.'} Ekspor JSON di tab Data sebelum menutup halaman.</div>`:null}<main key=${tab} class="fade">${view}</main>${modal}${to?h`<div role="status" class="np fixed left-1/2 -translate-x-1/2 z-50 rounded-lg px-4 py-2.5 text-sm text-white shadow-lg max-w-[90vw]" style=${{bottom:'calc(1rem + env(safe-area-inset-bottom,0px))',background:to.e?'var(--out)':'var(--in)'}}>${to.m}</div>`:null}</div>`}
 ReactDOM.createRoot(document.getElementById('r')).render(h`<${App}/>`);
