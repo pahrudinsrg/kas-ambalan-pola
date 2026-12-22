@@ -19,13 +19,13 @@ body{background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"S
 .btn{background:var(--pri);color:#fff;border-radius:.5rem;padding:.5rem .9rem;font-size:.875rem;font-weight:600}
 .b2{background:#fff;border:1px solid var(--ln);border-radius:.5rem;padding:.4rem .75rem;font-size:.8rem;color:var(--fg)}
 .gb{background:var(--out)!important;color:#fff!important}
-.hdr{position:relative;overflow:hidden;background-color:#B91C1C;background-image:radial-gradient(rgba(255,255,255,.12) 1px,transparent 1.6px),linear-gradient(135deg,#DC2626,#B91C1C 55%,#991B1B);background-size:16px 16px,100% 100%;border-bottom:3px solid #FCD34D;box-shadow:0 10px 24px -10px rgba(153,27,27,.55)}
+.hdr{position:relative;overflow:hidden;background-color:#B91C1C;background-image:radial-gradient(rgba(255,255,255,.12) 1px,transparent 1.6px),linear-gradient(135deg,#DC2626,#B91C1C 55%,#991B1B);background-size:16px 16px,100% 100%;border-bottom:3px solid #FCA5A5;box-shadow:0 10px 24px -10px rgba(153,27,27,.55)}
 .frame{width:4.5rem;height:4.5rem;flex:none;display:flex;align-items:center;justify-content:center;background:#fff;border-radius:1rem;padding:.25rem;box-shadow:0 4px 12px rgba(0,0,0,.18)}
 .glass{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.4);color:#fff;padding:.35rem .8rem;backdrop-filter:blur(6px);transition:background .2s}
 .glass:hover{background:rgba(255,255,255,.26)}
 .glass.telat{background:#FEF3C7;border-color:#FCD34D;color:#92400E}.glass.telat:hover{background:#FDE68A}
-.cta{background:#fff;color:#B91C1C;border-radius:.65rem;padding:.55rem .9rem;font-size:.85rem;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.22);transition:transform .15s,background .15s}
-.cta:hover{background:#FEF2F2;transform:translateY(-1px)}
+.cta{display:inline-flex;align-items:center;gap:.4rem;padding:.45rem .75rem;border-radius:.65rem;background:rgba(69,10,10,.38);border:1px solid rgba(255,255,255,.4);color:#fff;font-size:.75rem;font-weight:700;backdrop-filter:blur(8px);transition:background .2s}
+.cta:hover{background:rgba(69,10,10,.55)}
 .hdr button:focus-visible{outline:3px solid #FCD34D;outline-offset:2px}
 .nota{display:inline-block;border-radius:.35rem;padding:.05rem .4rem;font-size:.72rem;font-weight:600;white-space:nowrap}
 @media screen{.lp{min-width:38rem}}
@@ -47,7 +47,7 @@ body{background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"S
 .nominal{font-variant-numeric:tabular-nums;letter-spacing:-0.01em}
 .pola-card{background:linear-gradient(180deg,#FFFFFF 0%,#FFFDFD 100%);border:1px solid #E5E7EB;border-radius:16px;box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px -12px rgba(185,28,28,.12);transition:transform 160ms ease,box-shadow 160ms ease,border-color 160ms ease}
 .pola-card:hover{border-color:var(--pola-line)}
-.kpi-gradient{background:linear-gradient(135deg,#FFFFFF 0%,#FFFFFF 58%,var(--pola-tint) 100%);border:1px solid #FEE2E2}
+.kpi-gradient{background:linear-gradient(to top left,#FECACA 0%,#FEE2E2 40%,#FFFFFF 82%) #FFFFFF;border:1px solid #FECACA}
 .table-wrap{max-height:62vh;overflow:auto;border-radius:12px;border:1px solid #E5E7EB}
 .table-wrap thead th{position:sticky;top:0;z-index:10;background:#F9FAFB;box-shadow:inset 0 -1px 0 #E5E7EB}
 @media print{.no-print,button,[data-no-print="true"]{display:none!important}.pola-card{box-shadow:none!important;border-color:#D1D5DB!important}}
@@ -85,15 +85,14 @@ h3{font-size:1.05rem;letter-spacing:-.01em}
 .leg i{display:inline-block;width:.65rem;height:.65rem;border-radius:3px;margin-right:.3rem}
 .col{flex:1;min-width:0;border-radius:8px;transition:background .15s,opacity .15s}.col:hover{background:rgba(254,226,226,.55)}
 .col.sel{background:#FEE2E2;box-shadow:inset 0 0 0 1px #FCA5A5}.col.dim{opacity:.45}
-.bars{height:150px;display:flex;align-items:flex-end;justify-content:center;gap:1px;padding:0 1px}
-.bars i{flex:1;max-width:18px;border-radius:5px 5px 0 0;transition:height .3s}
+.bars{height:150px;display:flex;align-items:flex-end;justify-content:center;gap:2px;padding:0 2px}
+.bars i{flex:1;max-width:64px;border-radius:5px 5px 0 0;transition:height .3s}
 .cl{font-size:10px;line-height:1.2;padding:.25rem 0;color:var(--mu)}.col.sel .cl{color:#991B1B;font-weight:700}
 .gl{position:absolute;left:0;right:0;border-top:1px dashed #D1D5DB}
 .yl{position:absolute;right:.35rem;transform:translateY(50%);font-size:10px;line-height:1;color:var(--mu);white-space:nowrap}
 @media screen and (max-width:640px){
 .hg{gap:.6rem .75rem}
 .hg .frame{width:3.6rem;height:3.6rem;border-radius:.8rem}.hg h1{font-size:1.25rem}
-.act .cta{padding:.45rem .7rem;font-size:.8rem}
 .trx{gap:.6rem}.trx .sub{font-size:11.5px}.trx .amt{font-size:13px}
 .navbar{gap:.1rem;padding:.25rem}.tab{padding:.45rem .45rem;font-size:13px}.sep{margin:.25rem .15rem}
 .flt select{width:100%!important}}
@@ -243,7 +242,7 @@ ${kpi('Total Pengeluaran',vo,'ge',cn('out')+' transaksi keluar · '+pct)}</div>
 <div class="leg flex flex-wrap gap-4 text-xs font-medium mt-2"><span><i style=${{background:'var(--in)'}}></i>Pemasukan</span><span><i style=${{background:'#DC2626'}}></i>Pengeluaran</span></div>
 ${cols.length?h`<div class="nominal text-xs rounded-lg px-3 py-2 mt-2 flex flex-wrap gap-x-3 gap-y-1" style=${{background:'#F9FAFB'}} aria-live="polite">${rf.m?h`<b>${bln(rf.m)}</b><span class="gi">Masuk ${rp(vi)}</span><span style=${{color:'#B91C1C'}}>Keluar ${rp(vo)}</span><span>Selisih ${rp(vi-vo)}</span>`:h`<span class="mu">Ketuk bulan untuk melihat nilai dan memfilter.</span>`}</div>
 <div class="flex mt-2"><div class="relative shrink-0 mt-2" style=${{width:'3.2rem',height:150}}>${[0,.25,.5,.75,1].map(f=>h`<span key=${f} class="yl nominal" style=${{bottom:f*100+'%'}}>${ringkas(atas*f)}</span>`)}</div>
-<div class="flex-1 min-w-0 overflow-x-auto pt-2" ref=${el=>{if(el&&!el.siap){el.scrollLeft=el.scrollWidth;el.siap=1}}}><div class="relative" style=${{minWidth:cols.length*28}}><div class="absolute inset-x-0 top-0 pointer-events-none" style=${{height:150}}>${[0,.25,.5,.75,1].map(f=>h`<div key=${f} class="gl" style=${{bottom:f*100+'%'}}></div>`)}</div>
+<div class="flex-1 min-w-0 overflow-x-auto pt-2" ref=${el=>{if(el&&!el.siap){el.scrollLeft=el.scrollWidth;el.siap=1}}}><div class="relative" style=${{minWidth:cols.length*36}}><div class="absolute inset-x-0 top-0 pointer-events-none" style=${{height:150}}>${[0,.25,.5,.75,1].map(f=>h`<div key=${f} class="gl" style=${{bottom:f*100+'%'}}></div>`)}</div>
 <div class="relative flex gap-0.5">${cols.map(([m,a,b])=>h`<button key=${m} class=${'col'+(rf.m===m?' sel':rf.m?' dim':'')} aria-pressed=${rf.m===m} title=${bln(m)+': masuk '+rp(a)+', keluar '+rp(b)} aria-label=${bln(m)+': masuk '+rp(a)+', keluar '+rp(b)} onClick=${()=>setRf({...rf,m:rf.m===m?'':m})}><div class="bars">${bar(a,'var(--in)')}${bar(b,'#DC2626')}</div><div class="cl">${bln(m,'short').split(' ')[0]}<br/>${m.slice(2,4)}</div></button>`)}</div></div></div></div>`:h`<p class="text-sm mu mt-2">Belum ada data.</p>`}</div>
 <div class="grid md:grid-cols-2 gap-4">${Bars('Sumber Pemasukan',by('in',per),vi,'var(--in)')}${Bars('Rincian Pengeluaran',by('out',per),vo,'var(--exp)')}</div>
 <div class="card pola-card"><div class="flex justify-between items-center gap-2 mb-2"><h3 class="font-semibold">5 Transaksi Terakhir</h3><button class="ghost" onClick=${()=>{setFl({...F0,m:rf.m,k:rf.k});setTab('bku')}}>Buka Buku Kas →</button></div>
@@ -311,7 +310,7 @@ return h`<div class="max-w-5xl mx-auto p-3 sm:p-5"><header class="np hdr rounded
 <svg aria-hidden="true" class="absolute pointer-events-none" style=${{right:-35,top:-45,opacity:0.1}} width="240" height="240" viewBox="0 0 200 200" fill="none" stroke="#fff"><circle cx="100" cy="100" r="92" strokeWidth="5"/><circle cx="100" cy="100" r="72" strokeWidth="2" strokeDasharray="3 8"/><circle cx="100" cy="100" r="46" strokeWidth="2"/><path d="M100 16L113 87L184 100L113 113L100 184L87 113L16 100L87 87Z" fill="#fff" stroke="none"/></svg>
 <div class="relative hg"><div class="frame"><${Logo} c="w-full h-full object-contain"/></div>
 <div class="hid min-w-0"><h1 class="font-extrabold text-2xl leading-tight tracking-tight">${IDENT.nama}</h1><div class="text-xs sm:text-sm mt-0.5"><span class="block sm:inline">${IDENT.gudep}</span><span class="hidden sm:inline"> | </span><span class="block sm:inline">${IDENT.pkl}</span></div></div>
-<div class="act">${st==='rusak'?null:h`<button class="cta whitespace-nowrap" onClick=${()=>{setEd(null);setTab('in')}}>+ Catat Transaksi</button>`}
+<div class="act">${st==='rusak'?null:h`<button class="cta whitespace-nowrap" onClick=${()=>{setEd(null);setTab('in')}}><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>Catat Transaksi</button>`}
 <button class=${'bkp'+(telat?' telat':'')} title=${kapan?'Backup terakhir: '+kapan+' ('+bk.f+')':'Belum pernah backup'} onClick=${()=>setTab('data')}><span class="dot"></span><svg aria-hidden="true" class="shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 13v8M8 17l4-4 4 4M20 16.6A5 5 0 0 0 18 7h-1.3A8 8 0 1 0 4 15.3"/></svg><span class="truncate min-w-0 sm:hidden">${kapan?'Backup '+new Date(bk.t).toLocaleDateString('id-ID',{day:'2-digit',month:'2-digit'}):'Belum backup'}</span><span class="truncate min-w-0 hidden sm:inline-block">${kapan?'Backup terakhir: '+kapan+' ('+bk.f+')':'Belum pernah backup'}</span></button></div></div></header>
 <nav style=${st==='rusak'?{display:'none'}:null} class="np navbar mb-4" aria-label="Menu">${TABS.map(([k,l])=>h`<${React.Fragment} key=${k}>${k==='data'?h`<span class="flex-1"></span><span class="sep"></span>`:null}<button class=${'tab'+(tab===k?' on':'')} aria-current=${tab===k?'page':undefined} onClick=${()=>{setTab(k);if(k!=='in')setEd(null)}}>${k==='lpj'?h`<span>Laporan<span class="pj"> (LPJ)</span></span>`:k==='data'?h`<span><span class="pd">Backup</span><span class="pj">Data & Backup</span></span>`:l}</button><//>`)}</nav>
 ${st==='gagal'||gagal?h`<div role="alert" class="np card mb-3 text-sm go" style=${{borderColor:'var(--out)'}}>⚠️ <b>Data tidak tersimpan.</b> ${st==='gagal'?'Penyimpanan browser tidak bisa dibaca; data lama tidak disentuh.':'Perubahan terakhir gagal disimpan.'} Ekspor JSON di tab Data sebelum menutup halaman.</div>`:null}<main key=${tab} class="fade">${view}</main>${modal}${to?h`<div role="status" class="np fixed left-1/2 -translate-x-1/2 z-50 rounded-lg px-4 py-2.5 text-sm text-white shadow-lg max-w-[90vw]" style=${{bottom:'calc(1rem + env(safe-area-inset-bottom,0px))',background:to.e?'var(--out)':'var(--in)'}}>${to.m}</div>`:null}</div>`}
