@@ -2,18 +2,16 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<title>Buku Kas Pramuka</title>
-<meta name="claude:search" content="Aplikasi pembukuan keuangan untuk bendahara Gugusdepan atau Ambalan Pramuka. Mencatat pemasukan dan pengeluaran, buku kas umum dengan saldo berjalan, dashboard ringkasan, impor dan ekspor CSV/JSON, serta laporan pertanggungjawaban (LPJ) siap cetak. Mirip aplikasi buku kas sederhana.">
+<title>Buku Kas Ambalan POLA</title>
+<meta name="color-scheme" content="light">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
 <style>
-:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f6f3ec;--card:#fff;--fg:#1f2430;--mu:#6b7280;--ln:#e3ded2;--pri:#7c4a1e;--in:#15803d;--out:#b91c1c;color-scheme:light}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f7f6f5;--card:#fff;--fg:#1f2937;--mu:#5b6472;--ln:#e5e1e0;--pri:#8a1c2c;--in:#166534;--out:#b91c1c;color-scheme:light}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#17140f;--card:#221e17;--fg:#f3efe6;--mu:#a39b8b;--ln:#3a3328;--pri:#9a6330;--in:#4ade80;--out:#f87171;color-scheme:dark}}
-:root[data-theme=dark]{--bg:#17140f;--card:#221e17;--fg:#f3efe6;--mu:#a39b8b;--ln:#3a3328;--pri:#9a6330;--in:#4ade80;--out:#f87171;color-scheme:dark}
 body{background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .card{background:var(--card);border:1px solid var(--ln);border-radius:.75rem;padding:1rem}
 .inp{width:100%;border:1px solid var(--ln);background:var(--bg);color:var(--fg);border-radius:.5rem;padding:.5rem .65rem;font-size:.875rem}
@@ -38,12 +36,12 @@ OUT=['Perlengkapan & Atribut','Konsumsi Latihan/Kemah','Transportasi & Sewa Loka
 KAS=['Kas Rutin','Kas Kegiatan'],K='bku-pramuka-v1',
 TABS=[['dash','Ringkasan'],['in','Input'],['bku','Buku Kas'],['lpj','Laporan (LPJ)'],['data','Data']],
 M={tanggal:'tgl',jenis:'jenis',kategori:'kat',kas:'kas',keterangan:'ket','nomor bukti':'bukti',nominal:'nom'},
-ORG={nama:'Gudep Contoh 01.001 (Pangkalan SMP Negeri 1)',no:'01.001 / 01.002',per:'Tahun Ajaran 2026/2027',kota:'Jakarta',bend:'Nama Bendahara',pemb:'Nama Pembina'};
+ORG={per:'Tahun Ajaran 2026/2027',kota:'Jakarta',bend:'Nama Bendahara',pemb:'Nama Pembina'},
+IDENT={nama:'Ambalan POLA',gudep:'Gudep 06-011 / 06-012',pkl:'Pangkalan SMA PGRI 3 Jakarta'};
 const rp=n=>(n<0?'-':'')+'Rp '+Math.abs(n).toLocaleString('id-ID'),
 fd=d=>d.split('-').reverse().join('/'),p2=n=>String(n).padStart(2,'0'),
 today=()=>{const d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())},
 uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7),
-pn=v=>typeof v==='number'?Math.round(v):parseInt(String(v??'').split(',')[0].replace(/\D/g,''),10)||0,
 runs=l=>{let g=0;return l.map(t=>[t,g+=t.jenis==='in'?t.nom:-t.nom])},
 esc=v=>{if(typeof v==='string'&&/^[=+\-@]/.test(v))v="'"+v;v=String(v);return /[;"\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
 const SAMPLE=()=>[
@@ -56,44 +54,84 @@ const SAMPLE=()=>[
 ['2026-10-05','in','Hasil Usaha/Bazar','Kas Kegiatan','Hasil bazar makanan HUT Pramuka','BZ-001',1250000],
 ['2026-11-02','out','Dana Darurat/P3K','Kas Rutin','Isi ulang kotak P3K','KW-003',180000]
 ].map(a=>({id:uid(),tgl:a[0],jenis:a[1],kat:a[2],kas:a[3],ket:a[4],bukti:a[5],nom:a[6]}));
-const load=()=>{try{const s=JSON.parse(localStorage.getItem(K));if(s&&Array.isArray(s.tx)&&s.org)return s}catch(e){}return null};
+const pilihOrg=o=>{const r={...ORG};for(const k in ORG)if(o&&typeof o[k]==='string')r[k]=o[k];return r};
+// ===== MODULE PENYIMPANAN =====
+// muat() → {status:'ok'|'kosong'|'rusak'|'gagal', data?, mentah?}
+// simpan(data) → true|false; selama data lama rusak atau tak terbaca, tidak pernah menulis
+// cadangkanRusak() → true bila salinan data rusak tersimpan; setelah itu simpan() diizinkan
+// ambil() → objek mirip localStorage (untuk tes: in-memory)
+const Penyimpanan=ambil=>{let kunci=true,mentah=null;return{
+muat(){try{mentah=ambil().getItem(K)}catch(e){return{status:'gagal'}}
+if(mentah===null){kunci=false;return{status:'kosong'}}
+try{const o=JSON.parse(mentah);if(!Array.isArray(o.tx))throw 0;
+const tx=o.tx.map(t=>{const r=Transaksi.baca({...t,kat:t.kat||'Lainnya',ket:t.ket||'(tanpa keterangan)'});if(!r.trx)throw 0;return r.trx});
+kunci=false;return{status:'ok',data:{tx,org:pilihOrg(o.org)}}}catch(e){return{status:'rusak',mentah}}},
+simpan(d){if(kunci)return false;try{ambil().setItem(K,JSON.stringify(d));return true}catch(e){return false}},
+cadangkanRusak(){try{ambil().setItem(K+'-rusak-'+Date.now(),mentah);kunci=false;return true}catch(e){return false}}}};
+const gudang=Penyimpanan(()=>localStorage);
 async function file(name,data){let dl=null;try{dl=window.claude&&await claude.use('downloads')}catch(e){}
 if(dl){try{await dl.save({filename:name,data});return 1}catch(e){if(e&&e.code==='declined')return 0}}
 const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=name;a.click();return 1}
-const parseCSV=s=>{s=s.replace(/^\uFEFF/,'');const dl=s.split(/\r?\n/)[0].includes(';')?';':',',rows=[];let r=[],c='',qt=0;
-for(let i=0;i<s.length;i++){const ch=s[i];if(qt){if(ch=='"'){if(s[i+1]=='"'){c+='"';i++}else qt=0}else c+=ch}
-else if(ch=='"')qt=1;else if(ch==dl){r.push(c);c=''}
-else if(ch=='\n'||ch=='\r'){if(ch=='\r'&&s[i+1]=='\n')i++;r.push(c);c='';if(r.some(x=>x.trim()))rows.push(r);r=[]}else c+=ch}
-r.push(c);if(r.some(x=>x.trim()))rows.push(r);return rows};
-const norm=o=>{let tg=String(o.tgl||'').trim();const m=tg.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);if(m)tg=m[3]+'-'+p2(m[2])+'-'+p2(m[1]);
-const js=String(o.jenis||'').trim(),j=/^(in|masuk|pemasukan)/i.test(js)?'in':/^(out|keluar|pengeluaran)/i.test(js)?'out':null,nom=pn(o.nom);
-if(!/^\d{4}-\d{2}-\d{2}$/.test(tg)||isNaN(Date.parse(tg))||!j||nom<=0)return null;
-const x=v=>String(v||'').trim().replace(/^'(?=[=+\-@])/,'');
-return{id:uid(),tgl:tg,jenis:j,kat:x(o.kat)||'Lainnya',kas:KAS.includes(o.kas)?o.kas:KAS[0],ket:x(o.ket),bukti:x(o.bukti),nom}};
+const parseCSV=s=>{const sep=s.split(/\r?\n/)[0].includes(';')?';':',',rows=[];let r=[],c='',q=0;
+for(let i=0;i<s.length;i++){const x=s[i];
+if(q){if(x!=='"')c+=x;else if(s[i+1]==='"'){c+='"';i++}else q=0}
+else if(x==='"'&&!c)q=1;else if(x===sep){r.push(c);c=''}
+else if(x==='\n'||x==='\r'){if(x==='\r'&&s[i+1]==='\n')i++;r.push(c);rows.push(r);r=[];c=''}else c+=x}
+if(q)throw new Error('kutip');if(c||r.length){r.push(c);rows.push(r)}return rows};
+// ===== MODULE TRANSAKSI =====
+// Satu-satunya aturan transaksi: form, impor CSV/JSON, dan data tersimpan.
+// nominal(v) → bilangan bulat 1..999999999999, atau null bila tidak terbaca dengan pasti
+// baca(mentah) → {trx} atau {galat:{tgl,jenis,kat,kas,ket,nom}}
+const Transaksi=(()=>{
+const nominal=v=>{if(typeof v==='number')return Number.isInteger(v)&&v>0&&v<1e12?v:null;
+const t=String(v??'').replace(/\s/g,'').replace(/^(rp\.?|idr)/i,'').replace(/[.,]-$/,'');
+const m=t.match(/^(\d{1,3}(?:\.\d{3})+|\d+)(?:,0{1,2})?$/)||t.match(/^(\d{1,3}(?:,\d{3})+|\d+)(?:\.0{1,2})?$/);
+const n=m?Number(m[1].replace(/[.,]/g,'')):0;return n>0&&n<1e12?n:null};
+const tanggal=v=>{const t=String(v??'').trim();let m=t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/),p;
+if(m)p=[+m[1],+m[2],+m[3]];else{m=t.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);if(!m)return null;p=[+m[3],+m[2],+m[1]]}
+const[y,b,d]=p,x=new Date(Date.UTC(y,b-1,d));
+return y>=2000&&y<=2100&&x.getUTCMonth()===b-1&&x.getUTCDate()===d?y+'-'+p2(b)+'-'+p2(d):null};
+const teks=v=>String(v??'').trim().replace(/^'(?=[=+\-@])/,'');
+const baca=m=>{const g={},tgl=tanggal(m.tgl),nom=nominal(m.nom),j=teks(m.jenis).toLowerCase(),
+jenis=['in','masuk','pemasukan'].includes(j)?'in':['out','keluar','pengeluaran'].includes(j)?'out':null,
+a=teks(m.kas).replace(/\s+/g,' ').toLowerCase(),kas=KAS.find(k=>k.toLowerCase()===a||k.toLowerCase()==='kas '+a),
+k=teks(m.kat),kat=(jenis==='in'?IN:OUT).find(c=>c.toLowerCase()===k.toLowerCase())||k,ket=teks(m.ket);
+if(!tgl)g.tgl='Tanggal tidak valid (TTTT-BB-HH atau HH/BB/TTTT).';
+if(!jenis)g.jenis='Jenis harus Pemasukan atau Pengeluaran.';
+if(!kat)g.kat=(jenis==='in'?'Sumber pemasukan':'Rincian pengeluaran')+' wajib diisi.';
+if(!kas)g.kas='Kas harus “Kas Rutin” atau “Kas Kegiatan”.';
+if(!ket)g.ket='Keterangan wajib diisi.';
+if(!nom)g.nom='Nominal harus bilangan bulat di atas 0, mis. 1500000 atau 1.500.000.';
+return Object.keys(g).length?{galat:g}:{trx:{id:m.id||uid(),tgl,jenis,kat,kas,ket,bukti:teks(m.bukti),nom}}};
+return{nominal,baca}})();
+function Logo({c}){const[i,setI]=useState(0),src=['./logo-ambalan.jpeg','./logo-ambalan.jpg'][i];
+return src?h`<img src=${src} alt="Logo Ambalan POLA" class=${c} onError=${()=>setI(i+1)}/>`:null}
 
 function Form({ed,onSave,onCancel,say}){
 const [f,setF]=useState(ed?{...ed,nom:String(ed.nom)}:{tgl:today(),jenis:'out',kat:'',kas:KAS[0],ket:'',bukti:'',nom:''}),[er,setEr]=useState({});
-const u=(k,v)=>setF(s=>({...s,[k]:v})),n=pn(f.nom),cs=f.jenis==='in'?IN:OUT,ops=!f.kat||cs.includes(f.kat)?cs:[...cs,f.kat];
-const go=()=>{const e={};if(!f.tgl)e.tgl='Tanggal wajib diisi.';if(!f.kat)e.kat='Pilih pos/kategori.';if(!f.ket.trim())e.ket='Keterangan wajib diisi.';if(n<=0)e.nom='Nominal harus lebih dari 0.';
-setEr(e);if(Object.keys(e).length)return say('Periksa isian yang bertanda merah.',1);
-onSave({tgl:f.tgl,jenis:f.jenis,kat:f.kat,kas:f.kas,ket:f.ket.trim(),bukti:f.bukti.trim(),nom:n})};
-const L=(l,k,c)=>h`<label class="block"><span class="text-xs font-semibold mu">${l}</span>${c}${er[k]?h`<span class="text-xs go block">${er[k]}</span>`:null}</label>`,ic=k=>'inp'+(er[k]?' bad':'');
+const u=(k,v)=>setF(x=>({...x,[k]:v})),n=Transaksi.nominal(f.nom),cs=f.jenis==='in'?IN:OUT,ops=!f.kat||cs.includes(f.kat)?cs:[...cs,f.kat];
+const go=()=>{const r=Transaksi.baca(f);setEr(r.galat||{});if(!r.trx)return say('Periksa isian yang bertanda merah.',1);onSave(r.trx)};
+const L=(l,k,c)=>h`<label class="block"><span class="text-xs font-semibold mu">${l}</span>${c}${er[k]?h`<span class="text-xs go block">${er[k]}</span>`:null}</label>`;
+const inp=(k,p)=>h`<input ...${p} class=${'inp'+(er[k]?' bad':'')} value=${f[k]} onChange=${e=>u(k,e.target.value)}/>`;
+const sel=(k,o,kosong)=>h`<select class=${'inp'+(er[k]?' bad':'')} value=${f[k]} onChange=${e=>u(k,e.target.value)}>${kosong?h`<option value="">— Pilih —</option>`:null}${o.map(x=>h`<option key=${x} value=${x}>${x}</option>`)}</select>`;
 return h`<div class="card max-w-xl"><h3 class="font-semibold mb-3">${ed?'Edit Transaksi':'Transaksi Baru'}</h3><div class="grid gap-3">
-<div class="grid grid-cols-2 gap-2">${[['in','Pemasukan'],['out','Pengeluaran']].map(([k,l])=>h`<button key=${k} class=${f.jenis===k?'btn':'b2'} style=${f.jenis===k?{background:k==='in'?'var(--in)':'var(--out)'}:null} onClick=${()=>setF(s=>({...s,jenis:k,kat:''}))}>${l}</button>`)}</div>
-${L('Tanggal','tgl',h`<input type="date" class=${ic('tgl')} value=${f.tgl} onChange=${e=>u('tgl',e.target.value)}/>`)}
-${L('Pos / Kategori','kat',h`<select class=${ic('kat')} value=${f.kat} onChange=${e=>u('kat',e.target.value)}><option value="">— Pilih —</option>${ops.map(o=>h`<option key=${o} value=${o}>${o}</option>`)}</select>`)}
-${L('Sumber / Akun Kas','kas',h`<select class="inp" value=${f.kas} onChange=${e=>u('kas',e.target.value)}>${KAS.map(o=>h`<option key=${o} value=${o}>${o}</option>`)}</select>`)}
-${L('Keterangan','ket',h`<input class=${ic('ket')} maxLength="200" placeholder="mis. Konsumsi latihan rutin" value=${f.ket} onChange=${e=>u('ket',e.target.value)}/>`)}
-${L('Nomor Bukti / Kwitansi (opsional)','bukti',h`<input class="inp" maxLength="40" value=${f.bukti} onChange=${e=>u('bukti',e.target.value)}/>`)}
-${L('Nominal (Rp)','nom',h`<input inputMode="numeric" class=${ic('nom')} placeholder="0" value=${n?n.toLocaleString('id-ID'):''} onChange=${e=>u('nom',e.target.value.replace(/\D/g,'').slice(0,12))}/>`)}
+<div class="grid grid-cols-2 gap-2">${[['in','Pemasukan'],['out','Pengeluaran']].map(([k,l])=>h`<button key=${k} class=${f.jenis===k?'btn':'b2'} style=${f.jenis===k?{background:k==='in'?'var(--in)':'var(--out)'}:null} onClick=${()=>setF(x=>({...x,jenis:k,kat:''}))}>${l}</button>`)}</div>
+${L('Tanggal','tgl',inp('tgl',{type:'date'}))}
+${L(f.jenis==='in'?'Sumber Pemasukan':'Rincian Pengeluaran','kat',sel('kat',ops,1))}
+${L('Sumber / Akun Kas','kas',sel('kas',KAS))}
+${L('Keterangan','ket',inp('ket',{maxLength:200,placeholder:'mis. Konsumsi latihan rutin'}))}
+${L('Nomor Bukti / Kwitansi (opsional)','bukti',inp('bukti',{maxLength:40}))}
+${L('Nominal (Rp)','nom',h`${inp('nom',{inputMode:'numeric',maxLength:24,placeholder:'mis. 150.000'})}${n?h`<span class="text-xs mu block">Terbaca: ${rp(n)}</span>`:null}`)}
 <div class="flex gap-2"><button class="btn" onClick=${go}>${ed?'Simpan Perubahan':'Simpan Transaksi'}</button>${ed?h`<button class="b2" onClick=${onCancel}>Batal</button>`:null}</div></div></div>`}
 
 function App(){
-const [d,setD]=useState(()=>load()||{tx:SAMPLE(),org:ORG}),{tx,org}=d;
+const [awal]=useState(()=>gudang.muat()),[st,setSt]=useState(awal.status),
+[d,setD]=useState(()=>awal.data||{tx:awal.status==='kosong'?SAMPLE():[],org:ORG}),{tx,org}=d,[d0]=useState(d);
 const [tab,setTab]=useState('dash'),[ed,setEd]=useState(null),[fk,setFk]=useState(0),[to,setTo]=useState(null),[dl,setDl]=useState(null),[cf,setCf]=useState(null),
-F0={m:'',j:'',k:'',s:'',q:''},[fl,setFl]=useState(F0);
+[gagal,setGagal]=useState(false),[lap,setLap]=useState(null),F0={m:'',j:'',k:'',s:'',q:''},[fl,setFl]=useState(F0);
 const setTx=f=>setD(s=>({...s,tx:f(s.tx)})),set=(k,v)=>setD(s=>({...s,org:{...s.org,[k]:v}}));
-useEffect(()=>{try{localStorage.setItem(K,JSON.stringify(d))}catch(e){}},[d]);
+// Tidak ada penulisan saat halaman dimuat; hanya setelah data diubah
+useEffect(()=>{if(d!==d0)setGagal(!gudang.simpan(d))},[d]);
 const say=(m,e)=>{setTo({m,e});clearTimeout(window._t);window._t=setTimeout(()=>setTo(null),3200)};
 const sorted=[...tx].sort((a,b)=>a.tgl<b.tgl?-1:a.tgl>b.tgl?1:0);
 const T={in:0,out:0,k:{'Kas Rutin':0,'Kas Kegiatan':0}};tx.forEach(t=>{T[t.jenis]+=t.nom;T.k[t.kas]+=t.jenis==='in'?t.nom:-t.nom});
@@ -103,44 +141,60 @@ const del=t=>{if(dl===t.id){setTx(a=>a.filter(x=>x.id!==t.id));setDl(null);say('
 const Bars=(ti,l,tot,c)=>h`<div class="card"><h3 class="font-semibold mb-3">${ti}</h3>${l.length?l.map(([k,v])=>h`<div key=${k} class="mb-2.5"><div class="flex justify-between gap-2 text-sm"><span>${k}</span><span class="font-medium whitespace-nowrap">${rp(v)} · ${Math.round(v*100/tot)}%</span></div><div class="h-2 rounded-full mt-1" style=${{background:'var(--ln)'}}><div class="h-2 rounded-full" style=${{width:(v*100/tot)+'%',background:c}}></div></div></div>`):h`<p class="text-sm mu">Belum ada data.</p>`}</div>`;
 const dash=h`<div class="grid gap-3"><div class="grid sm:grid-cols-3 gap-3">${[['Saldo Saat Ini',saldo,saldo<0?'go':''],['Total Pemasukan',T.in,'gi'],['Total Pengeluaran',T.out,'go']].map(([l,v,c])=>h`<div key=${l} class="card"><div class="text-xs mu">${l}</div><div class=${'text-2xl font-bold '+c}>${rp(v)}</div></div>`)}</div>
 <div class="grid sm:grid-cols-2 gap-3">${KAS.map(k=>h`<div key=${k} class="card flex justify-between items-center"><span class="text-sm">Saldo ${k}</span><b>${rp(T.k[k])}</b></div>`)}</div>
-<div class="grid md:grid-cols-2 gap-3">${Bars('Pemasukan per Pos',by('in'),T.in,'var(--in)')}${Bars('Pengeluaran per Pos',by('out'),T.out,'var(--out)')}</div></div>`;
+<div class="grid md:grid-cols-2 gap-3">${Bars('Sumber Pemasukan',by('in'),T.in,'var(--in)')}${Bars('Rincian Pengeluaran',by('out'),T.out,'var(--out)')}</div></div>`;
 const base=sorted.filter(t=>!fl.k||t.kas===fl.k),qq=fl.q.toLowerCase(),
 rows=runs(base).filter(([t])=>(!fl.m||t.tgl.startsWith(fl.m))&&(!fl.j||t.jenis===fl.j)&&(!fl.s||t.kat===fl.s)&&(!qq||(t.ket+' '+t.kat+' '+t.bukti).toLowerCase().includes(qq))),
-sum=j=>rows.reduce((a,[t])=>t.jenis===j?a+t.nom:a,0),cats=[...new Set([...IN,...OUT,...tx.map(t=>t.kat)])];
+sum=j=>rows.reduce((a,[t])=>t.jenis===j?a+t.nom:a,0);
 const sel=(k,o,ph)=>h`<select class="inp" value=${fl[k]} onChange=${e=>setFl({...fl,[k]:e.target.value})}><option value="">${ph}</option>${o.map(x=>h`<option key=${x[0]} value=${x[0]}>${x[1]}</option>`)}</select>`;
-const bku=h`<div class="card"><div class="grid grid-cols-2 md:grid-cols-5 gap-2 mb-3"><input type="month" class="inp" value=${fl.m} onChange=${e=>setFl({...fl,m:e.target.value})}/>${sel('j',[['in','Pemasukan'],['out','Pengeluaran']],'Semua jenis')}${sel('s',cats.map(c=>[c,c]),'Semua kategori')}${sel('k',KAS.map(c=>[c,c]),'Semua kas')}<input class="inp" placeholder="Cari keterangan…" value=${fl.q} onChange=${e=>setFl({...fl,q:e.target.value})}/></div>
+const bku=h`<div class="card"><div class="grid grid-cols-2 md:grid-cols-5 gap-2 mb-3"><input type="month" class="inp" value=${fl.m} onChange=${e=>setFl({...fl,m:e.target.value})}/>${sel('j',[['in','Pemasukan'],['out','Pengeluaran']],'Semua jenis')}<select class="inp" value=${fl.s} onChange=${e=>setFl({...fl,s:e.target.value})}><option value="">Semua sumber & rincian</option>${[['in','Sumber Pemasukan',IN],['out','Rincian Pengeluaran',OUT]].map(([j,l,a])=>h`<optgroup key=${j} label=${l}>${[...new Set([...a,...tx.filter(t=>t.jenis===j).map(t=>t.kat)])].map(c=>h`<option key=${c} value=${c}>${c}</option>`)}</optgroup>`)}</select>${sel('k',KAS.map(c=>[c,c]),'Semua kas')}<input class="inp" placeholder="Cari keterangan…" value=${fl.q} onChange=${e=>setFl({...fl,q:e.target.value})}/></div>
 <div class="flex flex-wrap justify-between items-center gap-2 text-sm mb-2"><span class="mu">${rows.length} dari ${tx.length} transaksi${fl.k?' · saldo berjalan untuk '+fl.k:' · saldo berjalan seluruh kas'}</span><button class="b2" onClick=${()=>setFl(F0)}>Reset filter</button></div>
 <div class="overflow-x-auto"><table class="t"><thead><tr><th>Tanggal</th><th>Keterangan</th><th class="r">Masuk</th><th class="r">Keluar</th><th class="r">Saldo</th><th class="r">Aksi</th></tr></thead><tbody>
-${rows.length?rows.map(([t,s])=>h`<tr key=${t.id}><td class="whitespace-nowrap">${fd(t.tgl)}</td><td>${t.ket}<div class="text-xs mu">${t.kat} · ${t.kas}${t.bukti?' · '+t.bukti:''}</div></td><td class="r gi">${t.jenis==='in'?rp(t.nom):''}</td><td class="r go">${t.jenis==='out'?rp(t.nom):''}</td><td class="r font-medium">${rp(s)}</td><td class="r"><button class="b2" onClick=${()=>{setEd(t);setTab('in')}}>Edit</button> <button class=${dl===t.id?'b2 btn gb':'b2'} onClick=${()=>del(t)}>${dl===t.id?'Yakin?':'Hapus'}</button></td></tr>`):h`<tr><td colspan="6" class="mu text-center py-6">Tidak ada transaksi yang cocok.</td></tr>`}
+${rows.length?rows.map(([t,s])=>h`<tr key=${t.id}><td class="whitespace-nowrap">${fd(t.tgl)}</td><td>${t.ket}<div class="text-xs mu">${t.jenis==='in'?'Sumber':'Rincian'}: ${t.kat} · ${t.kas}${t.bukti?' · '+t.bukti:''}</div></td><td class="r gi">${t.jenis==='in'?rp(t.nom):''}</td><td class="r go">${t.jenis==='out'?rp(t.nom):''}</td><td class="r font-medium">${rp(s)}</td><td class="r"><button class="b2" onClick=${()=>{setEd(t);setTab('in')}}>Edit</button> <button class=${dl===t.id?'b2 btn gb':'b2'} onClick=${()=>del(t)}>${dl===t.id?'Yakin?':'Hapus'}</button></td></tr>`):h`<tr><td colspan="6" class="mu text-center py-6">Tidak ada transaksi yang cocok.</td></tr>`}
 </tbody><tfoot><tr class="font-bold"><td colspan="2">Total (sesuai filter)</td><td class="r gi">${rp(sum('in'))}</td><td class="r go">${rp(sum('out'))}</td><td colspan="2"></td></tr></tfoot></table></div></div>`;
 const tgl=new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
-const lpj=h`<div class="grid gap-3"><div class="card np"><h3 class="font-semibold mb-2">Data Kop & Penandatangan</h3><div class="grid sm:grid-cols-2 gap-2">${[['nama','Nama Gudep/Ambalan'],['no','Nomor Gudep'],['per','Periode'],['kota','Kota'],['bend','Nama Bendahara'],['pemb','Nama Pembina']].map(([k,l])=>h`<label key=${k} class="block"><span class="text-xs font-semibold mu">${l}</span><input class="inp" value=${org[k]} onChange=${e=>set(k,e.target.value)}/></label>`)}</div>
-<p class="text-xs mu mt-2">Untuk mencetak atau menyimpan PDF, gunakan menu Export → PDF pada halaman ini. Tata letak cetak (kop, tabel, tanda tangan) sudah diatur otomatis.</p></div>
-<div class="card"><div class="text-center pb-2 mb-3" style=${{borderBottom:'3px double var(--fg)'}}><div class="text-xs tracking-widest">GERAKAN PRAMUKA</div><div class="text-lg font-bold">${org.nama}</div><div class="text-sm">Nomor Gudep: ${org.no}</div></div>
+const lpj=h`<div class="grid gap-3"><div class="card np"><h3 class="font-semibold mb-2">Periode & Penandatangan</h3><div class="grid sm:grid-cols-2 gap-2">${[['per','Periode'],['kota','Kota'],['bend','Nama Bendahara'],['pemb','Nama Pembina']].map(([k,l])=>h`<label key=${k} class="block"><span class="text-xs font-semibold mu">${l}</span><input class="inp" value=${org[k]} onChange=${e=>set(k,e.target.value)}/></label>`)}</div>
+${window.claude?h`<p class="text-xs mu mt-2">Cetak lewat menu Export → PDF.</p>`:h`<button class="btn mt-3" onClick=${()=>window.print()}>Cetak / Simpan PDF</button>`}</div>
+<div class="card"><div class="flex items-center gap-3 pb-2 mb-3" style=${{borderBottom:'3px double var(--fg)'}}><${Logo} c="w-16 h-16 object-contain shrink-0"/><div class="flex-1 text-center"><div class="text-xs tracking-widest">GERAKAN PRAMUKA</div><div class="text-lg font-bold uppercase">${IDENT.nama}</div><div class="text-sm">${IDENT.gudep} | ${IDENT.pkl}</div></div></div>
 <div class="text-center font-bold">LAPORAN PERTANGGUNGJAWABAN KEUANGAN</div><div class="text-center text-sm mb-3">Periode: ${org.per}</div>
 <table class="t mb-4"><tbody>${[['Total Pemasukan',T.in],['Total Pengeluaran',T.out],['Saldo Akhir',saldo],['Saldo Kas Rutin',T.k['Kas Rutin']],['Saldo Kas Kegiatan',T.k['Kas Kegiatan']]].map(([l,v])=>h`<tr key=${l}><td>${l}</td><td class="r font-semibold">${rp(v)}</td></tr>`)}</tbody></table>
+<div class="grid sm:grid-cols-2 gap-4 mb-4">${[['in','Sumber Pemasukan'],['out','Rincian Pengeluaran']].map(([j,l])=>h`<div key=${j}><div class="font-semibold text-sm">${l}</div><table class="t"><tbody>${by(j).map(([k,v])=>h`<tr key=${k}><td>${k}</td><td class="r">${rp(v)}</td></tr>`)}</tbody></table></div>`)}</div>
 <div class="font-semibold text-sm mb-1">Rincian Transaksi</div><div class="overflow-x-auto"><table class="t"><thead><tr><th>No</th><th>Tanggal</th><th>Uraian</th><th>Bukti</th><th class="r">Pemasukan</th><th class="r">Pengeluaran</th><th class="r">Saldo</th></tr></thead><tbody>
 ${runs(sorted).map(([t,s],i)=>h`<tr key=${t.id}><td>${i+1}</td><td class="whitespace-nowrap">${fd(t.tgl)}</td><td>${t.ket} (${t.kat}; ${t.kas})</td><td>${t.bukti}</td><td class="r">${t.jenis==='in'?rp(t.nom):''}</td><td class="r">${t.jenis==='out'?rp(t.nom):''}</td><td class="r">${rp(s)}</td></tr>`)}
 <tr class="font-bold"><td colspan="4">Jumlah</td><td class="r">${rp(T.in)}</td><td class="r">${rp(T.out)}</td><td class="r">${rp(saldo)}</td></tr></tbody></table></div>
 <div class="grid grid-cols-2 gap-6 mt-8 text-sm text-center" style=${{breakInside:'avoid'}}><div><div>Mengetahui,</div><div>Pembina Gudep</div><div style=${{height:'4.5rem'}}></div><div class="font-semibold underline">${org.pemb}</div></div><div><div>${org.kota}, ${tgl}</div><div>Bendahara</div><div style=${{height:'4.5rem'}}></div><div class="font-semibold underline">${org.bend}</div></div></div></div></div>`;
 const exp=async(n,data)=>{if(await file(n,data))say('Ekspor berhasil: '+n)};
 const csv=()=>'\uFEFF'+['Tanggal','Jenis','Kategori','Kas','Keterangan','Nomor Bukti','Nominal'].join(';')+'\r\n'+sorted.map(t=>[t.tgl,t.jenis==='in'?'Pemasukan':'Pengeluaran',t.kat,t.kas,t.ket,t.bukti,t.nom].map(esc).join(';')).join('\r\n');
-const imp=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const rd=new FileReader();
-rd.onload=()=>{try{const s=String(rd.result),js=/\.json$/i.test(f.name);let rs,j;
-if(js){j=JSON.parse(s);rs=(Array.isArray(j)?j:j.tx).map(norm)}
-else{const R=parseCSV(s),H=R[0].map(x=>M[x.trim().toLowerCase()]);rs=R.slice(1).map(r=>{const o={};H.forEach((k,i)=>k&&(o[k]=r[i]));return norm(o)})}
-const ok=rs.filter(Boolean),sk=rs.length-ok.length;if(!ok.length)return say('Tidak ada baris valid untuk diimpor.',1);
-if(js){setD(s=>({org:j.org&&typeof j.org==='object'&&!Array.isArray(j.org)?{...s.org,...j.org}:s.org,tx:ok}));setEd(null)}else setTx(a=>[...a,...ok]);
-say(ok.length+' transaksi diimpor'+(js?' (data lama diganti)':'')+(sk?', '+sk+' baris dilewati':''))}
-catch(err){say('File tidak dapat dibaca. Gunakan CSV/JSON hasil ekspor aplikasi ini.',1)}};rd.readAsText(f)};
+const terapkan=l=>{if(st==='rusak'){if(!gudang.cadangkanRusak())return say('Salinan data lama gagal dibuat; data tidak diubah.',1);setSt('ok')}
+if(l.json){setD(x=>({org:l.org?pilihOrg({...x.org,...l.org}):x.org,tx:l.ok}));setEd(null)}else setTx(a=>[...a,...l.ok]);
+setLap(l.gagal.length?{...l,selesai:1}:null);say(l.ok.length+' transaksi diimpor.')};
+const imp=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;setLap(null);const rd=new FileReader();
+rd.onerror=()=>say('File gagal dibaca.',1);
+rd.onload=()=>{try{const s=String(rd.result).replace(/^\uFEFF/,''),json=/\.json$/i.test(f.name),ok=[],gagal=[];let org=null;
+const cek=(m,no)=>{const r=Transaksi.baca({...m,id:null});if(r.trx)ok.push(r.trx);else gagal.push('Baris '+no+': '+Object.values(r.galat).join(' ')+(r.galat.nom?' Isi file: “'+(m.nom??'')+'”.':''))};
+if(json){const j=JSON.parse(s);org=j.org||null;(Array.isArray(j)?j:j.tx).forEach((t,i)=>cek(t||{},i+1))}
+else{const R=parseCSV(s),H=R[0].map(x=>M[x.replace(/\(rp\)/i,'').trim().toLowerCase()]),kurang=Object.keys(M).filter(k=>k!=='nomor bukti'&&!H.includes(M[k]));
+if(kurang.length)return say('Kolom wajib tidak ditemukan: '+kurang.join(', '),1);
+R.slice(1).forEach((r,i)=>{if(!r.some(x=>x.trim()))return;
+if(r.some((x,c)=>x.trim()&&!(R[0][c]||'').trim()))return gagal.push('Baris '+(i+2)+': jumlah kolom berlebih. Angka berkoma harus diapit tanda kutip.');
+const o={};H.forEach((k,c)=>k&&(o[k]=r[c]));cek(o,i+2)})}
+const l={nama:f.name,json,org,ok,gagal};
+if(!json&&!gagal.length){if(!ok.length)return say('File tidak berisi transaksi.',1);terapkan(l)}else setLap(l)}
+catch(err){say('File tidak dapat dibaca. Pastikan format CSV/JSON benar.',1)}};rd.readAsText(f)};
+const panel=lap?h`<div class="card" role="alert" style=${{borderColor:lap.gagal.length?'var(--out)':'var(--pri)'}}><h3 class="font-semibold">${lap.gagal.length?'⚠️ '+lap.gagal.length+' baris gagal':'Konfirmasi pemulihan'}: ${lap.nama}</h3>
+<ul class="text-xs go list-disc pl-4 my-2 max-h-48 overflow-y-auto">${lap.gagal.map((g,i)=>h`<li key=${i}>${g}</li>`)}</ul>
+<p class="text-sm mb-2">${lap.selesai?'Baris valid sudah masuk. Impor ulang hanya baris yang diperbaiki agar tidak dobel.':lap.ok.length+' baris valid, belum dimasukkan.'+(lap.json?' Seluruh data sekarang akan DIGANTI.':'')}</p>
+<div class="flex gap-2">${!lap.selesai&&lap.ok.length?h`<button class="btn" onClick=${()=>terapkan(lap)}>${lap.json?'Ganti data':'Impor baris valid'}</button>`:null}<button class="b2" onClick=${()=>setLap(null)}>Tutup</button></div></div>`:null;
 const cfb=(k,l,fn)=>h`<button class=${cf===k?'btn gb':'b2'} onClick=${()=>{if(cf===k){fn();setCf(null)}else{setCf(k);setTimeout(()=>setCf(c=>c===k?null:c),4000)}}}>${cf===k?'Klik lagi untuk konfirmasi':l}</button>`;
 const data=h`<div class="grid gap-3 max-w-xl"><div class="card"><h3 class="font-semibold mb-1">Ekspor</h3><p class="text-xs mu mb-2">CSV memakai pemisah titik koma (;) agar langsung rapi di Excel versi Indonesia. JSON dipakai untuk backup dan pemulihan.</p><div class="flex flex-wrap gap-2"><button class="btn" onClick=${()=>exp('buku-kas-pramuka-'+today()+'.csv',csv())}>Ekspor CSV</button><button class="btn" onClick=${()=>exp('backup-kas-pramuka-'+today()+'.json',JSON.stringify({versi:1,org,tx:sorted},null,2))}>Ekspor JSON</button></div></div>
-<div class="card"><h3 class="font-semibold mb-1">Impor</h3><p class="text-xs mu mb-2">CSV: transaksi ditambahkan ke data yang ada (kolom: Tanggal, Jenis, Kategori, Kas, Keterangan, Nomor Bukti, Nominal). JSON: seluruh data diganti dengan isi backup.</p><input type="file" accept=".csv,.json,text/csv,application/json" class="text-sm" onChange=${imp}/></div>
+<div class="card"><h3 class="font-semibold mb-1">Impor</h3><p class="text-xs mu mb-2">CSV menambah transaksi; JSON mengganti seluruh data. Kolom CSV: Tanggal (TTTT-BB-HH atau HH/BB/TTTT), Jenis, Kategori (sumber pemasukan atau rincian pengeluaran), Kas, Keterangan, Nomor Bukti (opsional), Nominal.</p><input type="file" accept=".csv,.json,text/csv,application/json" class="text-sm" onChange=${imp}/></div>${panel}
 <div class="card"><h3 class="font-semibold mb-1">Kelola Data</h3><p class="text-xs mu mb-2">Data tersimpan otomatis di browser ini. Lakukan ekspor JSON secara berkala sebagai cadangan.</p><div class="flex flex-wrap gap-2">${cfb('s','Muat Contoh Data',()=>{setTx(()=>SAMPLE());setEd(null);say('Contoh data dimuat')})}${cfb('r','Reset ke Kosong',()=>{setTx(()=>[]);setEd(null);say('Semua transaksi dikosongkan')})}</div></div></div>`;
-const view=tab==='dash'?dash:tab==='in'?h`<${Form} key=${(ed?ed.id:'n')+fk} ed=${ed} onSave=${save} onCancel=${()=>{setEd(null);setTab('bku')}} say=${say}/>`:tab==='bku'?bku:tab==='lpj'?lpj:data;
-return h`<div class="max-w-5xl mx-auto p-3 sm:p-5"><header class="np rounded-xl p-4 mb-3 text-white flex items-center gap-3" style=${{background:'var(--pri)'}}><span class="text-3xl">⚜️</span><div><h1 class="font-bold text-lg leading-tight">Buku Kas Pramuka</h1><div class="text-sm opacity-90">${org.nama}</div></div></header>
-<nav class="np flex gap-1.5 overflow-x-auto mb-3 pb-1">${TABS.map(([k,l])=>h`<button key=${k} class=${(tab===k?'btn':'b2')+' whitespace-nowrap'} onClick=${()=>{setTab(k);if(k!=='in')setEd(null)}}>${l}</button>`)}</nav>
-<main>${view}</main>${to?h`<div role="status" class="np fixed left-1/2 -translate-x-1/2 z-50 rounded-lg px-4 py-2.5 text-sm text-white shadow-lg max-w-[90vw]" style=${{bottom:'calc(1rem + env(safe-area-inset-bottom,0px))',background:to.e?'var(--out)':'var(--in)'}}>${to.m}</div>`:null}</div>`}
+const pulih=h`<div class="grid gap-3 max-w-xl"><div class="card" role="alert" style=${{borderColor:'var(--out)'}}><h3 class="font-semibold go">⚠️ Data tersimpan tidak bisa dibaca</h3><p class="text-sm my-2">Data lama tidak diubah. Unduh salinannya dulu, lalu pulihkan dari backup JSON atau mulai dari kosong.</p>
+<div class="flex flex-wrap gap-2 mb-3"><button class="btn" onClick=${()=>exp('data-rusak-'+today()+'.txt',awal.mentah)}>Unduh data mentah</button>${cfb('x','Mulai dari kosong',()=>{if(!gudang.cadangkanRusak())return say('Salinan cadangan gagal dibuat; data tidak diubah.',1);setSt('ok');setD({tx:[],org:ORG})})}</div>
+<label class="block text-sm">Pulihkan dari backup JSON<input type="file" accept=".json" class="block mt-1" onChange=${imp}/></label></div>${panel}</div>`;
+const view=st==='rusak'?pulih:tab==='dash'?dash:tab==='in'?h`<${Form} key=${(ed?ed.id:'n')+fk} ed=${ed} onSave=${save} onCancel=${()=>{setEd(null);setTab('bku')}} say=${say}/>`:tab==='bku'?bku:tab==='lpj'?lpj:data;
+return h`<div class="max-w-5xl mx-auto p-3 sm:p-5"><header class="np rounded-xl p-4 mb-3 text-white flex items-center gap-3" style=${{background:'var(--pri)'}}><${Logo} c="w-14 h-14 object-contain bg-white rounded-full p-1 shrink-0"/><div><h1 class="font-bold text-lg leading-tight">${IDENT.nama}</h1><div class="text-sm">${IDENT.gudep} | ${IDENT.pkl}</div></div></header>
+<nav style=${st==='rusak'?{display:'none'}:null} class="np flex gap-1.5 overflow-x-auto mb-3 pb-1">${TABS.map(([k,l])=>h`<button key=${k} class=${(tab===k?'btn':'b2')+' whitespace-nowrap'} onClick=${()=>{setTab(k);if(k!=='in')setEd(null)}}>${l}</button>`)}</nav>
+${st==='gagal'||gagal?h`<div role="alert" class="np card mb-3 text-sm go" style=${{borderColor:'var(--out)'}}>⚠️ <b>Data tidak tersimpan.</b> ${st==='gagal'?'Penyimpanan browser tidak bisa dibaca; data lama tidak disentuh.':'Perubahan terakhir gagal disimpan.'} Ekspor JSON di tab Data sebelum menutup halaman.</div>`:null}<main>${view}</main>${to?h`<div role="status" class="np fixed left-1/2 -translate-x-1/2 z-50 rounded-lg px-4 py-2.5 text-sm text-white shadow-lg max-w-[90vw]" style=${{bottom:'calc(1rem + env(safe-area-inset-bottom,0px))',background:to.e?'var(--out)':'var(--in)'}}>${to.m}</div>`:null}</div>`}
 ReactDOM.createRoot(document.getElementById('r')).render(h`<${App}/>`);
 </script>
 </body>
